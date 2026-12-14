@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة إدارة بوابة الصيدليات | ISANA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="isana.css">
+</head>
+<body>
+
+<main id="vLogin" class="center" hidden>
+  <form class="panel" id="fLogin">
+    <div class="brand">ISANA<sup>®</sup></div>
+    <h1 style="text-align:center">لوحة الإدارة</h1>
+    <label class="field">البريد الإلكتروني<input id="lMail" class="ltr" type="email" autocomplete="username" required></label>
+    <label class="field">كلمة السر<input id="lPass" class="ltr" type="password" autocomplete="current-password" required></label>
+    <div class="notice bad" id="lErr" hidden role="alert"></div>
+    <button class="btn btn-primary" id="lBtn" type="submit">دخول</button>
+  </form>
+</main>
+
+<div id="vApp" hidden>
+  <header class="top">
+    <div class="wrap top-in">
+      <div class="brand">ISANA<sup>®</sup></div>
+      <div class="who"><b>لوحة الإدارة</b><small id="admMail"></small></div>
+      <button class="btn btn-ghost btn-sm" id="bOut">خروج</button>
+    </div>
+    <div class="wrap"><div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tOrders" aria-selected="true">الطلبات<span class="cnt" id="newCnt" hidden></span></button>
+      <button class="tab" role="tab" id="tPharm" aria-selected="false">الصيدليات</button>
+      <button class="tab" role="tab" id="tProd" aria-selected="false">المنتجات والأسعار</button>
+    </div></div>
+  </header>
+
+  <!-- الطلبات -->
+  <main class="wrap" id="pOrders">
+    <div class="tools" style="grid-template-columns:1fr auto;align-items:center">
+      <input class="inp" id="oq" type="search" placeholder="بحث برقم الطلب أو اسم الصيدلية…">
+      <select class="inp" id="ost" style="width:auto"><option value="">كل الحالات</option><option value="new" selected>قيد المعالجة</option><option value="delivered">تم التسليم</option><option value="cancelled">ملغي</option></select>
+    </div>
+    <div class="olist" id="olist"></div>
+  </main>
+
+  <!-- الصيدليات -->
+  <main class="wrap" id="pPharm" hidden>
+    <div style="display:flex;align-items:center;gap:1rem;margin-block:1rem"><h2>الصيدليات</h2><button class="btn btn-primary btn-sm" id="bAdd" style="margin-inline-start:auto">+ صيدلية جديدة</button></div>
+    <div class="cards" id="phCards"></div>
+  </main>
+
+  <!-- المنتجات -->
+  <main class="wrap" id="pProd" hidden>
+    <div class="stats"><div class="stat"><b id="stAll">0</b><span>صنف</span></div><div class="stat"><b id="stPriced">0</b><span>مسعّر ويظهر للصيدليات</span></div><div class="stat"><b id="stNo">0</b><span>بدون سعر (لا يظهر)</span></div></div>
+    <div class="tools" style="grid-template-columns:1fr auto;align-items:center">
+      <input class="inp" id="pq" type="search" placeholder="ابحث عن صنف…">
+      <label style="display:flex;gap:.4rem;align-items:center;white-space:nowrap"><input type="checkbox" id="pNo"> غير المسعّر فقط</label>
+    </div>
+    <p class="muted" style="font-size:.88rem;margin-bottom:.6rem">السعر موحّد لكل الصيدليات. تغييره يسري على الطلبات الجديدة فقط، وتبقى الطلبات القديمة بسعرها.</p>
+    <div class="scroll-x"><table class="tbl"><thead><tr><th></th><th>الصنف</th><th>السعر (<span id="cur"></span>)</th><th>فعّال</th></tr></thead><tbody id="ptb"></tbody></table></div>
+    <div class="savebar" id="saveBar" hidden><b id="dirtyN"></b><button class="btn btn-ghost btn-sm" id="bRevert" style="margin-inline-start:auto">تراجع</button><button class="btn btn-primary btn-sm" id="bSave">حفظ التغييرات</button></div>
+  </main>
+</div>
+
+<!-- نافذة صيدلية جديدة -->
+<div class="veil" id="veil" hidden>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head"><h2 id="vTitle">صيدلية جديدة</h2><button class="icon-btn" id="vClose" aria-label="إغلاق">×</button></div>
+    <form id="fAdd" style="display:grid;gap:.8rem">
+      <label class="field">رمز الصيدلية (يستخدمه للدخول)<input id="aCode" class="ltr" required pattern="[A-Za-z0-9\-]{2,20}"></label>
+      <label class="field">اسم الصيدلية<input id="aName" required></label>
+      <label class="field">المدينة<input id="aCity"></label>
+      <label class="field">الهاتف<input id="aPhone" class="ltr" inputmode="tel"></label>
+      <label class="field">العنوان<input id="aAddr"></label>
+      <label class="field">كلمة السر (اتركها فارغة ليولّدها النظام)<input id="aPass" class="ltr" minlength="8" autocomplete="off"></label>
+      <div class="notice bad" id="aErr" hidden role="alert"></div>
+      <button class="btn btn-primary" id="aBtn" type="submit">إنشاء الحساب</button>
+    </form>
+    <div id="credBox" hidden style="display:grid;gap:.8rem">
+      <div class="notice ok">تم إنشاء الحساب. هذه كلمة السر تظهر الآن فقط، انسخها أو أرسلها للصيدلية.</div>
+      <div class="cred"><span>Code</span><code id="cCode"></code><span>Password</span><code id="cPass"></code></div>
+      <div class="acts"><button class="btn btn-ghost" id="cCopy">نسخ الرسالة</button><a class="btn btn-primary" id="cWa" target="_blank" rel="noopener">إرسال عبر واتساب</a></div>
+    </div>
+  </div>
+</div>
+<div id="toast" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="isana-pdf.js"></script>
+<script>
+(() => {
+  const CFG = window.ISANA, $ = id => document.getElementById(id), money = IsanaPdf.fmt;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+  const show = (id, on) => $(id).hidden = !on;
+  const S = { orders: [], pharms: [], cats: [], prods: [], dirty: {}, loaded: {} };
+  const stLabel = { new: 'قيد المعالجة', delivered: 'تم التسليم', cancelled: 'ملغي' };
+  $('cur').textContent = CFG.CURRENCY;
+  function toast(m) { const t = $('toast'); t.innerHTML = '<div>' + esc(m) + '</div>'; clearTimeout(toast.t); toast.t = setTimeout(() => t.innerHTML = '', 3200); }
+
+  // ---------- الدخول ----------
+  $('fLogin').onsubmit = async e => {
+    e.preventDefault(); const er = $('lErr'); er.hidden = true; $('lBtn').disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email: $('lMail').value.trim(), password: $('lPass').value });
+    $('lBtn').disabled = false;
+    if (error) { er.textContent = 'البريد أو كلمة السر غير صحيحة.'; er.hidden = false; return; }
+    boot();
+  };
+  $('bOut').onclick = async () => { await sb.auth.signOut(); show('vApp', false); show('vLogin', true); $('lPass').value = ''; };
+  async function boot() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { show('vLogin', true); show('vApp', false); return; }
+    const { data: ok } = await sb.rpc('is_admin');
+    if (!ok) { await sb.auth.signOut(); show('vApp', false); show('vLogin', true); const er = $('lErr'); er.textContent = 'هذا الحساب ليس حساب إدارة.'; er.hidden = false; return; }
+    $('admMail').textContent = session.user.email; show('vLogin', false); show('vApp', true);
+    await loadOrders(); loadPharms(); loadProducts();
+  }
+
+  function tab(w) {
+    [['tOrders', 'pOrders', 'orders'], ['tPharm', 'pPharm', 'pharm'], ['tProd', 'pProd', 'prod']].forEach(([t, p, k]) => { $(t).setAttribute('aria-selected', k === w); show(p, k === w); });
+  }
+  $('tOrders').onclick = () => { tab('orders'); loadOrders(); }; $('tPharm').onclick = () => tab('pharm'); $('tProd').onclick = () => tab('prod');
+
+  // ---------- الطلبات ----------
+  async function loadOrders() {
+    const { data, error } = await sb.from('orders').select('id,number,status,note,total,created_at,delivered_at,pharmacies(code,name,city,phone),order_items(product_id,name_ar,name_en,size,img,qty,unit_price,line_total)').order('created_at', { ascending: false }).limit(300);
+    if (error) { $('olist').innerHTML = '<div class="empty">تعذّر تحميل الطلبات.</div>'; return; }
+    S.orders = data; renderOrders();
+  }
+  function renderOrders() {
+    const nNew = S.orders.filter(o => o.status === 'new').length; $('newCnt').hidden = !nNew; $('newCnt').textContent = nNew;
+    const q = $('oq').value.trim().toLowerCase(), st = $('ost').value;
+    const l = S.orders.filter(o => (!st || o.status === st) && (!q || ('#' + o.number + ' ' + (o.pharmacies?.name || '') + ' ' + (o.pharmacies?.code || '')).toLowerCase().includes(q)));
+    $('olist').innerHTML = l.length ? l.map(o => {
+      const d = new Date(o.created_at), n = o.order_items.reduce((a, b) => a + b.qty, 0);
+      return `<div class="ocard" data-id="${o.id}">
+        <button class="ohead" aria-expanded="false"><div class="main"><b>#${o.number} · ${esc(o.pharmacies?.name || '')}</b> <span class="badge ${o.status}">${stLabel[o.status]}</span>
+          <small>${d.toLocaleDateString('en-GB')} ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} · ${esc(o.pharmacies?.city || '')} · ${o.order_items.length} صنف · ${n} قطعة</small></div><span class="sum num">${money(o.total)} ${CFG.CURRENCY}</span></button>
+        <div class="obody" hidden>
+          ${o.order_items.map(i => `<div class="orow"><span>${esc(i.name_ar)} <small class="muted">${esc(i.size || '')}</small></span><span class="q num">${i.qty} × ${money(i.unit_price)}</span><b class="num">${money(i.line_total)}</b></div>`).join('')}
+          ${o.note ? `<p class="muted" style="font-size:.88rem">ملاحظة: ${esc(o.note)}</p>` : ''}
+          <div class="acts">
+            ${o.status === 'new' ? '<button class="btn btn-primary btn-sm" data-a="delivered">تم التسليم</button><button class="btn btn-danger btn-sm" data-a="cancelled">إلغاء</button>' : '<button class="btn btn-ghost btn-sm" data-a="new">إعادة إلى قيد المعالجة</button>'}
+            <button class="btn btn-ghost btn-sm" data-a="pdf">PDF</button>
+            ${o.pharmacies?.phone ? `<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/${waNum(o.pharmacies.phone)}">واتساب الصيدلية</a>` : ''}
+          </div></div></div>`;
+    }).join('') : '<div class="empty">لا توجد طلبات.</div>';
+  }
+  $('oq').oninput = renderOrders; $('ost').onchange = renderOrders;
+  $('olist').addEventListener('click', async e => {
+    const card = e.target.closest('.ocard'); if (!card) return;
+    const o = S.orders.find(x => x.id === card.dataset.id); if (!o) return;
+    if (e.target.closest('.ohead')) { const b = card.querySelector('.obody'); b.hidden = !b.hidden; return; }
+    const a = e.target.dataset.a; if (!a) return;
+    if (a === 'pdf') {
+      e.target.disabled = true;
+      try { const blob = await IsanaPdf.buildOrderPdf({ ...o, items: o.order_items }, o.pharmacies || {}, { currency: CFG.CURRENCY, imgBase: CFG.IMG_BASE });
+        const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'ISANA-order-' + o.number + '.pdf'; l.click(); } catch (x) { toast('تعذّر إنشاء الملف'); }
+      e.target.disabled = false; return;
+    }
+    if (a === 'cancelled' && !confirm('إلغاء الطلب #' + o.number + '؟')) return;
+    e.target.disabled = true;
+    const { error } = await sb.rpc('set_order_status', { oid: o.id, new_status: a });
+    if (error) { toast('تعذّر تحديث الحالة'); e.target.disabled = false; return; }
+    toast(a === 'delivered' ? 'تم التسليم، وسُجّلت الأصناف متوفرة في مخزون الصيدلية' : 'تم التحديث');
+    await loadOrders();
+  });
+
+  // ---------- الصيدليات ----------
+  const waNum = p => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '218' + d.slice(1); return d; };
+  async function loadPharms() {
+    const { data, error } = await sb.from('pharmacies').select('*').order('created_at', { ascending: false });
+    if (error) { $('phCards').innerHTML = '<div class="empty">تعذّر التحميل.</div>'; return; }
+    S.pharms = data; renderPharms();
+  }
+  function renderPharms() {
+    const cnt = {}, tot = {}; S.orders.forEach(o => { const c = o.pharmacies?.code; cnt[c] = (cnt[c] || 0) + 1; if (o.status !== 'cancelled') tot[c] = (tot[c] || 0) + Number(o.total); });
+    $('phCards').innerHTML = S.pharms.length ? S.pharms.map(p => `
+      <div class="mini" data-id="${p.id}"><h3>${esc(p.name)} ${p.active ? '' : '<span class="badge cancelled">موقوفة</span>'}</h3>
+        <span class="ltr muted" style="text-align:start">${esc(p.code)}</span>
+        <span class="muted">${esc([p.city, p.phone].filter(Boolean).join(' · '))}</span>
+        <span class="muted" style="font-size:.85rem">${cnt[p.code] || 0} طلب · ${money(tot[p.code] || 0)} ${CFG.CURRENCY}</span>
+        <div class="acts" style="margin-top:.4rem"><button class="btn btn-ghost btn-sm" data-a="reset">كلمة سر جديدة</button><button class="btn btn-ghost btn-sm" data-a="toggle">${p.active ? 'إيقاف' : 'تفعيل'}</button></div></div>`).join('') : '<div class="empty" style="grid-column:1/-1">لا توجد صيدليات. أضف أول صيدلية.</div>';
+  }
+  function nextCode() { let m = 0; S.pharms.forEach(p => { const x = /^PH-(\d+)$/i.exec(p.code); if (x) m = Math.max(m, +x[1]); }); return 'PH-' + String(m + 1).padStart(3, '0'); }
+  function openModal(mode, ph) {
+    S.modal = { mode, ph }; $('aErr').hidden = true; $('credBox').hidden = true; $('fAdd').hidden = false;
+    if (mode === 'create') { $('vTitle').textContent = 'صيدلية جديدة'; ['aName', 'aCity', 'aPhone', 'aAddr', 'aPass'].forEach(i => $(i).value = ''); $('aCode').value = nextCode(); }
+    show('veil', true); document.body.style.overflow = 'hidden';
+  }
+  const closeModal = () => { show('veil', false); document.body.style.overflow = ''; };
+  $('bAdd').onclick = () => openModal('create'); $('vClose').onclick = closeModal;
+  $('veil').addEventListener('click', e => { if (e.target.id === 'veil') closeModal(); });
+  async function callAdmin(body) {
+    const { data, error } = await sb.functions.invoke('admin-users', { body });
+    if (error) { let code = 'server'; try { const j = await error.context.json(); code = j.error || code; } catch (e) {} return { err: code }; }
+    return data && data.ok ? { data } : { err: (data && data.error) || 'server' };
+  }
+  const errMap = { code_exists: 'هذا الرمز مستخدم. اختر رمزاً آخر.', bad_code: 'الرمز: حروف إنجليزية وأرقام وشرطة فقط (2–20).', bad_name: 'أدخل اسم الصيدلية.', weak_password: 'كلمة السر 8 أحرف على الأقل.', forbidden: 'ليست لديك صلاحية.', unauthorized: 'انتهت الجلسة. سجّل الدخول مجدداً.' };
+  function showCred(ph, code, pass) {
+    const url = location.href.replace(/admin\.html.*$/, 'portal.html');
+    const msg = `مرحباً ${ph.name}\nحسابكم في بوابة إيسانا للصيدليات جاهز.\nالرابط: ${url}\nالرمز: ${code}\nكلمة السر: ${pass}\nنرجو الاحتفاظ بها وعدم مشاركتها.`;
+    $('fAdd').hidden = true; $('credBox').hidden = false; $('vTitle').textContent = ph.name; $('cCode').textContent = code; $('cPass').textContent = pass;
+    $('cCopy').onclick = async () => { try { await navigator.clipboard.writeText(msg); toast('تم النسخ'); } catch (e) { toast('تعذّر النسخ'); } };
+    const w = waNum(ph.phone); $('cWa').hidden = !w; $('cWa').href = 'https://wa.me/' + w + '?text=' + encodeURIComponent(msg);
+  }
+  $('fAdd').onsubmit = async e => {
+    e.preventDefault(); $('aErr').hidden = true; $('aBtn').disabled = true;
+    const r = await callAdmin({ action: 'create', code: $('aCode').value.trim(), name: $('aName').value.trim(), city: $('aCity').value.trim(), phone: $('aPhone').value.trim(), address: $('aAddr').value.trim(), password: $('aPass').value || undefined });
+    $('aBtn').disabled = false;
+    if (r.err) { $('aErr').textContent = errMap[r.err] || 'تعذّر إنشاء الحساب (' + r.err + ')'; $('aErr').hidden = false; return; }
+    showCred(r.data.pharmacy, r.data.code, r.data.password); loadPharms();
+  };
+  $('phCards').addEventListener('click', async e => {
+    const card = e.target.closest('.mini'), a = e.target.dataset.a; if (!card || !a) return;
+    const p = S.pharms.find(x => x.id === card.dataset.id);
+    if (a === 'toggle') {
+      if (p.active && !confirm('إيقاف ' + p.name + '؟ لن تستطيع الدخول أو الطلب.')) return;
+      const { error } = await sb.from('pharmacies').update({ active: !p.active }).eq('id', p.id);
+      if (error) return toast('تعذّر التحديث'); toast('تم'); loadPharms();
+    }
+    if (a === 'reset') {
+      if (!confirm('إنشاء كلمة سر جديدة لـ ' + p.name + '؟ ستتوقف القديمة.')) return;
+      const r = await callAdmin({ action: 'reset', pharmacy_id: p.id });
+      if (r.err) return toast('تعذّر: ' + (errMap[r.err] || r.err));
+      S.modal = { mode: 'reset', ph: p }; show('veil', true); document.body.style.overflow = 'hidden'; showCred(p, r.data.code, r.data.password);
+    }
+  });
+
+  // ---------- المنتجات والأسعار ----------
+  async function loadProducts() {
+    const [c, p] = await Promise.all([sb.from('categories').select('*').order('sort'), sb.from('products').select('id,cat,name_ar,name_en,size,img,price,active,sort').order('sort').order('id')]);
+    if (c.error || p.error) { $('ptb').innerHTML = '<tr><td colspan="4">تعذّر التحميل.</td></tr>'; return; }
+    S.cats = c.data; S.prods = p.data.map(x => ({ ...x, price: x.price == null ? null : Number(x.price) })); S.dirty = {}; renderProducts();
+  }
+  function cur(p) { return S.dirty[p.id] ? { ...p, ...S.dirty[p.id] } : p; }
+  function renderProducts() {
+    const q = $('pq').value.trim().toLowerCase(), noOnly = $('pNo').checked;
+    const all = S.prods.map(cur);
+    $('stAll').textContent = all.length; $('stPriced').textContent = all.filter(p => p.active && p.price != null).length; $('stNo').textContent = all.filter(p => p.active && p.price == null).length;
+    let h = '';
+    S.cats.forEach(c => {
+      const rows = all.filter(p => p.cat === c.key && (!noOnly || p.price == null) && (!q || (p.name_ar + ' ' + (p.name_en || '')).toLowerCase().includes(q)));
+      if (!rows.length) return;
+      h += `<tr class="cathead"><td colspan="4">${esc(c.name_ar)}</td></tr>`;
+      rows.forEach(p => h += `<tr data-id="${p.id}" class="${S.dirty[p.id] ? 'dirty' : ''}">
+        <td><div class="th">${p.img ? `<img loading="lazy" src="${esc(CFG.IMG_BASE + p.img)}" alt="" onerror="this.style.display='none'">` : ''}</div></td>
+        <td><b>${esc(p.name_ar)}</b><br><small class="muted ltr">${esc(p.name_en || '')} ${esc(p.size || '')}</small></td>
+        <td><input class="pr ${p.price == null ? 'empty-price' : ''}" inputmode="decimal" value="${p.price == null ? '' : p.price}" placeholder="—" aria-label="السعر"></td>
+        <td><input type="checkbox" class="act" ${p.active ? 'checked' : ''} aria-label="فعّال"></td></tr>`);
+    });
+    $('ptb').innerHTML = h || '<tr><td colspan="4" class="muted">لا نتائج.</td></tr>';
+    const n = Object.keys(S.dirty).length; show('saveBar', n > 0); $('dirtyN').textContent = n + ' تغيير غير محفوظ';
+  }
+  $('pq').oninput = renderProducts; $('pNo').onchange = renderProducts;
+  function mark(id, patch) {
+    const p = S.prods.find(x => x.id === id), d = { ...(S.dirty[id] || {}), ...patch };
+    if (d.price === p.price) delete d.price; if (d.active === p.active) delete d.active;
+    if (Object.keys(d).length) S.dirty[id] = d; else delete S.dirty[id];
+  }
+  $('ptb').addEventListener('change', e => {
+    const tr = e.target.closest('tr[data-id]'); if (!tr) return; const id = +tr.dataset.id;
+    if (e.target.classList.contains('pr')) {
+      const v = e.target.value.trim().replace(',', '.'); let price = null;
+      if (v !== '') { price = Number(v); if (!isFinite(price) || price < 0 || price > 99999999) { toast('سعر غير صالح'); return renderProducts(); } price = Math.round(price * 100) / 100; }
+      mark(id, { price });
+    } else if (e.target.classList.contains('act')) mark(id, { active: e.target.checked });
+    const y = scrollY; renderProducts(); scrollTo(0, y);
+  });
+  $('bRevert').onclick = () => { S.dirty = {}; renderProducts(); };
+  $('bSave').onclick = async () => {
+    const ids = Object.keys(S.dirty).map(Number); if (!ids.length) return; $('bSave').disabled = true;
+    const res = await Promise.all(ids.map(id => sb.from('products').update(S.dirty[id]).eq('id', id)));
+    $('bSave').disabled = false;
+    const fail = ids.filter((id, i) => res[i].error);
+    ids.forEach((id, i) => { if (!res[i].error) { Object.assign(S.prods.find(p => p.id === id), S.dirty[id]); delete S.dirty[id]; } });
+    renderProducts(); toast(fail.length ? 'تعذّر حفظ ' + fail.length + ' صنف' : 'تم الحفظ. الأسعار الجديدة تسري على الطلبات الجديدة فقط');
+  };
+  addEventListener('beforeunload', e => { if (Object.keys(S.dirty).length) { e.preventDefault(); e.returnValue = ''; } });
+
+  boot().catch(() => show('vLogin', true));
+})();
+</script>
+</body>
+</html>
