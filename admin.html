@@ -53,13 +53,14 @@
 
   <!-- المنتجات -->
   <main class="wrap" id="pProd" hidden>
+    <div style="display:flex;align-items:center;gap:1rem;margin-block:1rem .2rem"><h2>المنتجات والأسعار</h2><button class="btn btn-primary btn-sm" id="bNewProd" style="margin-inline-start:auto">+ منتج جديد</button></div>
     <div class="stats"><div class="stat"><b id="stAll">0</b><span>صنف</span></div><div class="stat"><b id="stPriced">0</b><span>مسعّر ويظهر للصيدليات</span></div><div class="stat"><b id="stNo">0</b><span>بدون سعر (لا يظهر)</span></div></div>
     <div class="tools" style="grid-template-columns:1fr auto;align-items:center">
       <input class="inp" id="pq" type="search" placeholder="ابحث عن صنف…">
       <label style="display:flex;gap:.4rem;align-items:center;white-space:nowrap"><input type="checkbox" id="pNo"> غير المسعّر فقط</label>
     </div>
     <p class="muted" style="font-size:.88rem;margin-bottom:.6rem">السعر موحّد لكل الصيدليات. تغييره يسري على الطلبات الجديدة فقط، وتبقى الطلبات القديمة بسعرها.</p>
-    <div class="scroll-x"><table class="tbl"><thead><tr><th></th><th>الصنف</th><th>السعر (<span id="cur"></span>)</th><th>فعّال</th></tr></thead><tbody id="ptb"></tbody></table></div>
+    <div class="scroll-x"><table class="tbl"><thead><tr><th></th><th>الصنف</th><th>السعر (<span id="cur"></span>)</th><th>فعّال</th><th></th></tr></thead><tbody id="ptb"></tbody></table></div>
     <div class="savebar" id="saveBar" hidden><b id="dirtyN"></b><button class="btn btn-ghost btn-sm" id="bRevert" style="margin-inline-start:auto">تراجع</button><button class="btn btn-primary btn-sm" id="bSave">حفظ التغييرات</button></div>
   </main>
 </div>
@@ -85,6 +86,23 @@
     </div>
   </div>
 </div>
+<div class="veil" id="veil2" hidden>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head"><h2 id="pmTitle">منتج جديد</h2><button class="icon-btn" id="pmClose" aria-label="إغلاق">×</button></div>
+    <form id="fProd" style="display:grid;gap:.8rem">
+      <label class="field">الاسم بالعربية<input id="pmAr" required maxlength="120"></label>
+      <label class="field">الاسم بالإنجليزية<input id="pmEn" class="ltr" maxlength="120"></label>
+      <label class="field">الحجم (مثال: 150 مل)<input id="pmSize" maxlength="40"></label>
+      <label class="field">القسم<select id="pmCat" required></select></label>
+      <label class="field">السعر (<span id="pmCur"></span>) — اتركه فارغاً لإخفاء المنتج عن الصيدليات<input id="pmPrice" inputmode="decimal" class="ltr"></label>
+      <div class="field">صورة المنتج (PNG أو JPG أو WEBP)
+        <div style="display:flex;gap:.8rem;align-items:center"><div class="th" style="width:72px;height:72px;border-radius:14px;background:var(--blush);display:grid;place-items:center;overflow:hidden"><img id="pmPrev" alt="" style="width:100%;height:100%;object-fit:contain" hidden></div>
+        <input id="pmFile" type="file" accept="image/png,image/jpeg,image/webp"></div></div>
+      <div class="notice bad" id="pmErr" hidden role="alert"></div>
+      <button class="btn btn-primary" id="pmBtn" type="submit">حفظ المنتج</button>
+    </form>
+  </div>
+</div>
 <div id="toast" aria-live="polite"></div>
 
 <script src="config.js"></script>
@@ -99,6 +117,7 @@
   const S = { orders: [], pharms: [], cats: [], prods: [], dirty: {}, loaded: {} };
   const stLabel = { new: 'قيد المعالجة', delivered: 'تم التسليم', cancelled: 'ملغي' };
   $('cur').textContent = CFG.CURRENCY;
+  const imgUrl = p => !p ? '' : /^https?:\/\//.test(p) ? p : CFG.IMG_BASE + p;
   function toast(m) { const t = $('toast'); t.innerHTML = '<div>' + esc(m) + '</div>'; clearTimeout(toast.t); toast.t = setTimeout(() => t.innerHTML = '', 3200); }
 
   // ---------- الدخول ----------
@@ -233,7 +252,7 @@
   // ---------- المنتجات والأسعار ----------
   async function loadProducts() {
     const [c, p] = await Promise.all([sb.from('categories').select('*').order('sort'), sb.from('products').select('id,cat,name_ar,name_en,size,img,price,active,sort').order('sort').order('id')]);
-    if (c.error || p.error) { $('ptb').innerHTML = '<tr><td colspan="4">تعذّر التحميل.</td></tr>'; return; }
+    if (c.error || p.error) { $('ptb').innerHTML = '<tr><td colspan="5">تعذّر التحميل.</td></tr>'; return; }
     S.cats = c.data; S.prods = p.data.map(x => ({ ...x, price: x.price == null ? null : Number(x.price) })); S.dirty = {}; renderProducts();
   }
   function cur(p) { return S.dirty[p.id] ? { ...p, ...S.dirty[p.id] } : p; }
@@ -245,14 +264,15 @@
     S.cats.forEach(c => {
       const rows = all.filter(p => p.cat === c.key && (!noOnly || p.price == null) && (!q || (p.name_ar + ' ' + (p.name_en || '')).toLowerCase().includes(q)));
       if (!rows.length) return;
-      h += `<tr class="cathead"><td colspan="4">${esc(c.name_ar)}</td></tr>`;
+      h += `<tr class="cathead"><td colspan="5">${esc(c.name_ar)}</td></tr>`;
       rows.forEach(p => h += `<tr data-id="${p.id}" class="${S.dirty[p.id] ? 'dirty' : ''}">
-        <td><div class="th">${p.img ? `<img loading="lazy" src="${esc(CFG.IMG_BASE + p.img)}" alt="" onerror="this.style.display='none'">` : ''}</div></td>
+        <td><div class="th">${p.img ? `<img loading="lazy" src="${esc(imgUrl(p.img))}" alt="" onerror="this.style.display='none'">` : ''}</div></td>
         <td><b>${esc(p.name_ar)}</b><br><small class="muted ltr">${esc(p.name_en || '')} ${esc(p.size || '')}</small></td>
         <td><input class="pr ${p.price == null ? 'empty-price' : ''}" inputmode="decimal" value="${p.price == null ? '' : p.price}" placeholder="—" aria-label="السعر"></td>
-        <td><input type="checkbox" class="act" ${p.active ? 'checked' : ''} aria-label="فعّال"></td></tr>`);
+        <td><input type="checkbox" class="act" ${p.active ? 'checked' : ''} aria-label="فعّال"></td>
+        <td><button class="btn btn-ghost btn-sm" data-edit="${p.id}">تعديل</button></td></tr>`);
     });
-    $('ptb').innerHTML = h || '<tr><td colspan="4" class="muted">لا نتائج.</td></tr>';
+    $('ptb').innerHTML = h || '<tr><td colspan="5" class="muted">لا نتائج.</td></tr>';
     const n = Object.keys(S.dirty).length; show('saveBar', n > 0); $('dirtyN').textContent = n + ' تغيير غير محفوظ';
   }
   $('pq').oninput = renderProducts; $('pNo').onchange = renderProducts;
@@ -279,6 +299,61 @@
     ids.forEach((id, i) => { if (!res[i].error) { Object.assign(S.prods.find(p => p.id === id), S.dirty[id]); delete S.dirty[id]; } });
     renderProducts(); toast(fail.length ? 'تعذّر حفظ ' + fail.length + ' صنف' : 'تم الحفظ. الأسعار الجديدة تسري على الطلبات الجديدة فقط');
   };
+
+  // ---------- إضافة / تعديل منتج ----------
+  const BUCKET = 'product-images';
+  let PM = { id: null, img: null, file: null };
+  function openProd(p) {
+    PM = { id: p ? p.id : null, img: p ? p.img : null, file: null };
+    $('pmTitle').textContent = p ? 'تعديل منتج' : 'منتج جديد'; $('pmErr').hidden = true; $('pmCur').textContent = CFG.CURRENCY;
+    $('pmCat').innerHTML = S.cats.map(c => `<option value="${esc(c.key)}">${esc(c.name_ar)}</option>`).join('');
+    $('pmAr').value = p ? p.name_ar : ''; $('pmEn').value = p ? (p.name_en || '') : ''; $('pmSize').value = p ? (p.size || '') : '';
+    if (p) $('pmCat').value = p.cat; $('pmPrice').value = p && p.price != null ? p.price : ''; $('pmFile').value = '';
+    const pv = $('pmPrev'); pv.hidden = !(p && p.img); if (p && p.img) pv.src = imgUrl(p.img);
+    show('veil2', true); document.body.style.overflow = 'hidden';
+  }
+  const closeProd = () => { show('veil2', false); document.body.style.overflow = ''; };
+  $('bNewProd').onclick = () => { if (!S.cats.length) return toast('انتظر تحميل الأقسام'); openProd(null); };
+  $('pmClose').onclick = closeProd;
+  $('veil2').addEventListener('click', e => { if (e.target.id === 'veil2') closeProd(); });
+  $('ptb').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (!b) return; const p = S.prods.find(x => x.id === +b.dataset.edit); if (p) openProd(cur(p)); });
+  $('pmFile').onchange = e => { const f = e.target.files[0]; PM.file = f || null; if (f) { const pv = $('pmPrev'); pv.src = URL.createObjectURL(f); pv.hidden = false; } };
+  async function prepImage(file) {
+    const bmp = await createImageBitmap(file); const s = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bmp.width * s)); c.height = Math.max(1, Math.round(bmp.height * s));
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('img')), 'image/webp', 0.86));
+  }
+  async function uploadImage(file) {
+    const blob = await prepImage(file); const path = 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.webp';
+    const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/webp', cacheControl: '31536000', upsert: false });
+    if (error) throw error; return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+  $('fProd').onsubmit = async e => {
+    e.preventDefault(); const er = $('pmErr'); er.hidden = true; $('pmBtn').disabled = true; $('pmBtn').textContent = 'جارٍ الحفظ…';
+    try {
+      const v = $('pmPrice').value.trim().replace(',', '.'); let price = null;
+      if (v !== '') { price = Number(v); if (!isFinite(price) || price < 0 || price > 99999999) throw new Error('سعر غير صالح'); price = Math.round(price * 100) / 100; }
+      let img = PM.img; if (PM.file) { try { img = await uploadImage(PM.file); } catch (x) { throw new Error('تعذّر رفع الصورة. تأكد من تشغيل ملف add-ons.sql.'); } }
+      const row = { name_ar: $('pmAr').value.trim(), name_en: $('pmEn').value.trim() || null, size: $('pmSize').value.trim() || null, cat: $('pmCat').value, price, img };
+      if (!row.name_ar) throw new Error('أدخل الاسم بالعربية');
+      if (PM.id) {
+        const { error } = await sb.from('products').update(row).eq('id', PM.id); if (error) throw new Error('تعذّر الحفظ');
+      } else {
+        let ok = false;
+        for (let i = 0; i < 3 && !ok; i++) {
+          const { data: mx } = await sb.from('products').select('id').order('id', { ascending: false }).limit(1);
+          const id = ((mx && mx[0] && mx[0].id) || 0) + 1;
+          const { error } = await sb.from('products').insert({ id, ...row, active: true, sort: 0 });
+          if (!error) ok = true; else if (error.code !== '23505') throw new Error('تعذّر الحفظ');
+        }
+        if (!ok) throw new Error('تعذّر إنشاء رقم للمنتج، حاول مجدداً');
+      }
+      closeProd(); toast(PM.id ? 'تم تحديث المنتج' : 'تمت إضافة المنتج' + (price == null ? ' (بلا سعر، لن يظهر للصيدليات حتى تسعّره)' : ' وسيظهر للصيدليات الآن')); await loadProducts();
+    } catch (x) { er.textContent = x.message || 'تعذّر الحفظ'; er.hidden = false; }
+    $('pmBtn').disabled = false; $('pmBtn').textContent = 'حفظ المنتج';
+  };
+
   addEventListener('beforeunload', e => { if (Object.keys(S.dirty).length) { e.preventDefault(); e.returnValue = ''; } });
 
   boot().catch(() => show('vLogin', true));

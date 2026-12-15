@@ -16,9 +16,12 @@
   <form class="panel" id="fLogin" autocomplete="on">
     <div class="brand">ISANA<sup>®</sup></div>
     <h1 style="text-align:center">بوابة الصيدليات</h1>
-    <p class="muted" style="text-align:center;font-size:.92rem">ادخل برمز صيدليتك وكلمة السر التي زوّدتك بها إيسانا.</p>
-    <label class="field">رمز الصيدلية
-      <input id="lCode" class="ltr" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="PH-001" required>
+    <p class="muted" style="text-align:center;font-size:.92rem">اختر صيدليتك وأدخل كلمة السر التي زوّدتك بها إيسانا.</p>
+    <label class="field">الصيدلية
+      <select id="lPh" required><option value="">جارٍ تحميل القائمة…</option></select>
+    </label>
+    <label class="field" id="lCodeWrap" hidden>رمز الصيدلية
+      <input id="lCode" class="ltr" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="PH-001">
     </label>
     <label class="field">كلمة السر
       <span class="pw"><input id="lPass" class="ltr" type="password" autocomplete="current-password" required><button type="button" id="lShow">إظهار</button></span>
@@ -115,24 +118,34 @@
   function toast(m) { const t = $('toast'); t.innerHTML = '<div>' + esc(m) + '</div>'; clearTimeout(toast.t); toast.t = setTimeout(() => t.innerHTML = '', 3200); }
   const ckey = () => 'isana_cart_' + (S.ph ? S.ph.id : '');
   const saveCart = () => store.set(ckey(), JSON.stringify(S.cart));
-  const imgUrl = p => p ? CFG.IMG_BASE + p : '';
+  const imgUrl = p => !p ? '' : /^https?:/.test(p) ? p : CFG.IMG_BASE + p;
   const byId = id => S.prods.find(p => p.id === id);
 
   // ---------- الدخول ----------
   $('lShow').onclick = () => { const i = $('lPass'); const h = i.type === 'password'; i.type = h ? 'text' : 'password'; $('lShow').textContent = h ? 'إخفاء' : 'إظهار'; };
   $('fLogin').onsubmit = async e => {
     e.preventDefault(); const err = $('lErr'); err.hidden = true; $('lBtn').disabled = true; $('lBtn').textContent = 'جارٍ الدخول…';
-    const code = $('lCode').value.trim().toLowerCase().replace(/\s+/g, '');
+    const code = (($('lPh').value || '') || $('lCode').value).trim().toLowerCase().replace(/\s+/g, '');
+    if (!code) { err.textContent = 'اختر الصيدلية أولاً.'; err.hidden = false; $('lBtn').disabled = false; $('lBtn').textContent = 'دخول'; return; }
     const { error } = await sb.auth.signInWithPassword({ email: code + '@' + CFG.EMAIL_DOMAIN, password: $('lPass').value });
     $('lBtn').disabled = false; $('lBtn').textContent = 'دخول';
     if (error) { err.textContent = /fetch|network/i.test(error.message) ? 'تعذّر الاتصال. تحقق من الإنترنت وحاول مجدداً.' : 'الرمز أو كلمة السر غير صحيحة.'; err.hidden = false; return; }
     await boot();
   };
-  $('bOut').onclick = async () => { await sb.auth.signOut(); S.ph = null; S.cart = {}; S.orders = null; show('vApp', false); show('vDone', false); show('vLogin', true); $('lPass').value = ''; };
+  $('bOut').onclick = async () => { await sb.auth.signOut(); S.ph = null; S.cart = {}; S.orders = null; show('vApp', false); show('vDone', false); show('vLogin', true); $('lPass').value = ''; loadPharmList(); };
 
+  async function loadPharmList() {
+    const sel = $('lPh');
+    const { data, error } = await sb.from('public_pharmacies').select('code,name,city').order('name');
+    if (error || !data || !data.length) {
+      // احتياط: إن تعذّر تحميل القائمة يدخل بالرمز مباشرة
+      sel.required = false; sel.parentElement.hidden = true; $('lCodeWrap').hidden = false; $('lCode').required = true; return;
+    }
+    sel.innerHTML = '<option value="">— اختر صيدليتك —</option>' + data.map(p => `<option value="${esc(p.code)}">${esc(p.name)}${p.city ? ' — ' + esc(p.city) : ''}</option>`).join('');
+  }
   async function boot() {
     const { data: { session } } = await sb.auth.getSession();
-    if (!session) { show('vLogin', true); show('vApp', false); return; }
+    if (!session) { show('vLogin', true); show('vApp', false); loadPharmList(); return; }
     const { data: ph, error } = await sb.from('pharmacies').select('id,code,name,city,phone,active').eq('user_id', session.user.id).maybeSingle();
     if (error || !ph || !ph.active) {
       await sb.auth.signOut(); show('vApp', false); show('vLogin', true);

@@ -27,7 +27,7 @@
   async function buildOrderPdf(order, pharmacy, opt) {
     opt = opt || {}; const cur = opt.currency || 'د.ل', base = opt.imgBase || '';
     try { await Promise.all([document.fonts.load('600 28px "IBM Plex Sans Arabic"'), document.fonts.load('400 24px "IBM Plex Sans Arabic"'), document.fonts.load('600 28px "Readex Pro"')]); } catch (e) {}
-    const imgs = await Promise.all(order.items.map(i => loadImg(i.img ? base + i.img : null)));
+    const imgs = await Promise.all(order.items.map(i => loadImg(i.img ? (/^https?:/.test(i.img) ? i.img : base + i.img) : null)));
     // أعمدة من اليمين إلى اليسار
     const right = W - M, colW = { n: 70, img: 120, qty: 110, price: 170, total: 190 };
     colW.name = (W - 2 * M) - colW.n - colW.img - colW.qty - colW.price - colW.total;

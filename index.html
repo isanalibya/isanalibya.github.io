@@ -34,6 +34,15 @@ p{margin:0}
 .btn-primary:hover{transform:translateY(-2px)}
 .btn-ghost{background:transparent;border:1.5px solid var(--brand);color:var(--brand-deep)}
 .btn-ghost:hover{background:var(--blush)}
+.portal-cta{margin-top:1.4rem;padding:1.1rem 1.2rem;border-radius:20px;background:var(--blush);display:grid;gap:.5rem;justify-items:start}
+.portal-cta b{font-family:var(--f-display,inherit);font-size:1.05rem}.portal-cta span{color:var(--muted);font-size:.92rem}
+@media(max-width:720px){#portalTop{display:none}}
+#pvOv{position:fixed;inset:0;z-index:2000;background:var(--bg);display:flex;flex-direction:column}
+#pvOv[hidden]{display:none}
+#pvOv .pv-bar{flex:none;display:flex;align-items:center;gap:.8rem;padding:.55rem 14px;padding-top:calc(.55rem + env(safe-area-inset-top,0px));border-bottom:1px solid var(--line);background:var(--bg)}
+#pvOv .pv-bar b{font-family:var(--f-display,inherit);font-size:1.15rem;letter-spacing:.03em}
+#pvOv .pv-x{margin-inline-start:auto;border:1.5px solid var(--brand);background:transparent;color:var(--brand-deep);border-radius:999px;padding:.4rem 1rem;font:inherit;font-weight:600;cursor:pointer}
+#pvOv iframe{flex:1;width:100%;border:0;background:var(--bg)}
 
 /* header */
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
@@ -453,6 +462,7 @@ body.editing .qadd{display:none}
   <button class="lang" id="langBtn" type="button" lang="en">EN</button>
   <button class="cartb" id="modeBtn" type="button" aria-label="تبديل المظهر" data-en-aria="Toggle light / dark"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></button>
   <button class="cartb" id="cartBtn" type="button" aria-label="سلة الطلب" data-en-aria="Order cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8z"></path><path d="M9 8V6.5a3 3 0 0 1 6 0V8"></path></svg><span class="cbn" id="cartN" hidden="">0</span></button>
+  <a class="btn btn-ghost" id="portalTop" href="portal.html" data-open="portal.html" data-en="Distributor sign-in">دخول الموزعين</a>
   <a class="btn btn-primary" id="waTop" target="_blank" rel="noopener" href="#" data-en="WhatsApp">واتساب</a>
 </div></header>
 
@@ -539,6 +549,7 @@ body.editing .qadd{display:none}
     <h2 style="margin-block:.4rem 1rem" data-en="Stock ISANA at your pharmacy">انضم إلى شبكة موزعي إيسانا</h2>
     <p style="color:var(--muted)" data-en="If you own a pharmacy and would like to offer ISANA products to your customers, send us your details and we will get back to you with prices and supply terms.">إذا كنت تملك صيدلية وتريد توفير منتجات إيسانا لعملائك، أرسل لنا بياناتك وسنتواصل معك بالأسعار وشروط التوريد.</p>
     <ul><li data-en="A full catalog of more than 110 products">كتالوج كامل بأكثر من 110 منتجات</li><li data-en="Marketing materials and product videos for your page">مواد تسويقية وفيديوهات للمنتجات لصفحتك</li><li data-en="Your pharmacy listed in our pharmacy directory">ظهور صيدليتك في دليل الصيدليات هنا</li></ul>
+    <div class="portal-cta"><b data-en="Already one of our distributors?">صيدليتك موزّعة معنا؟</b><span data-en="Choose your pharmacy, enter your password, see wholesale prices and order right here.">اختر صيدليتك وأدخل كلمة السر لترى أسعار الجملة وتطلب منتجاتك من هنا مباشرة.</span><a class="btn btn-primary" href="portal.html" data-open="portal.html" data-en="Distributor sign-in">دخول الموزعين</a></div>
   </div>
   <form class="f" id="form" autocomplete="off">
     <label for="fName"><span data-en="Pharmacy name">اسم الصيدلية</span><input id="fName" required=""></label>
@@ -551,7 +562,7 @@ body.editing .qadd{display:none}
 
 <footer>
   <div><a class="logo" href="#top">ISANA<sup>®</sup></a><div><span data-en="ISANA Libya · Headquarters:">إيسانا ليبيا · المقر الرئيسي:</span> <span id="hq"></span></div></div>
-  <div class="links"><a id="tel" href="#" hidden=""></a><a id="mail" href="#" hidden=""></a><a id="fb" target="_blank" rel="noopener" href="#" data-en="Facebook">فيسبوك</a><a id="ig" target="_blank" rel="noopener" href="#" data-en="Instagram">إنستغرام</a><a id="wa2" target="_blank" rel="noopener" href="#" data-en="WhatsApp">واتساب</a></div>
+  <div class="links"><a id="tel" href="#" hidden=""></a><a id="mail" href="#" hidden=""></a><a id="admLink" href="admin.html" data-open="admin.html" style="opacity:.55;font-size:.85em">الإدارة</a><a id="fb" target="_blank" rel="noopener" href="#" data-en="Facebook">فيسبوك</a><a id="ig" target="_blank" rel="noopener" href="#" data-en="Instagram">إنستغرام</a><a id="wa2" target="_blank" rel="noopener" href="#" data-en="WhatsApp">واتساب</a></div>
 </footer>
 </main>
 <a class="fab-wa" id="waFab" href="#" target="_blank" rel="noopener" aria-label="تواصل عبر واتساب" data-en-aria="Chat on WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.300A10 10 0 1 0 12 2zm0 18.200a8.200 8.200 0 0 1-4.200-1.200l-.3-.2-3 .8.8-2.900-.2-.3A8.200 8.200 0 1 1 12 20.200zm4.500-6.100c-.2-.1-1.500-.7-1.700-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.700 6.700 0 0 1-3.300-2.900c-.3-.4.3-.4.7-1.300.1-.2 0-.3 0-.4l-.8-1.800c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.200 5.100 5.100 0 0 0 1.100 2.700 11.600 11.600 0 0 0 4.500 4c1.700.7 2.300.8 3.200.7a2.700 2.700 0 0 0 1.800-1.300 2.200 2.200 0 0 0 .2-1.300c-.1-.1-.3-.2-.5-.3z"></path></svg></a>
@@ -574,6 +585,8 @@ function use(n){try{return window.claude&&window.claude.use?window.claude.use(n)
 var DEF={v:1,theme:{brand:"",head:"Readex Pro",body:"IBM Plex Sans Arabic",latin:"Readex Pro",sb:100,sh:100},fonts:[],texts:{},sizes:{},imgs:{},cfg:{},prod:{},added:[],pharm:null,faq:null,hidden:{},pos:{},layout:{},styles:{},cat:{},skinTx:{},lineTx:{},textsEn:{},reviews:[]};
 var S=(function(){var o={};try{o=JSON.parse($("#siteState").textContent||"{}")}catch(e){}
   var s=JSON.parse(JSON.stringify(DEF));for(var k in o){if(k==="theme")Object.assign(s.theme,o.theme);else s[k]=o[k]}return s})();
+/* ---------- منتجات بوابة الصيدليات (قاعدة البيانات): ما يُضاف من لوحة الإدارة يظهر هنا تلقائياً ---------- */
+var REMOTE={url:"https://qgfyewjddbnsvzofntgk.supabase.co",key:"sb_publishable_E8MHFAA-mGrbXtielXdHcQ_kMcmgijp",ok:false,ids:{}};
 var DRAFT_KEY="isana_site_draft_v1";var GHLOCAL={},ghMode=false;
 var dirty=false,editing=false,canEdit=false,saveT=0;
 function mark(){dirty=true;updFab();clearTimeout(saveT);saveT=setTimeout(function(){try{localStorage.setItem(DRAFT_KEY,JSON.stringify(S))}catch(e){}},600)}
@@ -615,12 +628,14 @@ function L(){return LINES.map(function(l){return Object.assign({},l,S.lineTx[l.k
 var catName={},skinName={};
 function names(){catName={};C().forEach(function(c){catName[c.k]=EN()?(c.e||c.n):c.n});skinName={all:T("كل الأنواع","All types")};SK().forEach(function(s){skinName[s.k]=EN()?(s.ne||s.n):s.n})}names();
 function prods(){
-  var out=BASE.map(function(b){var o=Object.assign({},b,S.prod[b.id]||{});o.baseImg=b.img;return o}).concat(S.added.map(function(a){return Object.assign({},a,S.prod[a.id]||{})}));
+  var baseIds={};BASE.forEach(function(b){baseIds[b.id]=1});S.added.forEach(function(a){baseIds[a.id]=1});
+  var out=BASE.map(function(b){var r=REMOTE.ok?REMOTE.ids[b.id]:null,rf=r?{ar:r.name_ar,en:r.name_en||b.en,size:r.size||"",img:r.img||b.img,cat:r.cat||b.cat}:{};var o=Object.assign({},b,rf,S.prod[b.id]||{});o.baseImg=b.img;if(REMOTE.ok&&!r)o.remoteOff=true;return o}).concat(S.added.map(function(a){return Object.assign({},a,S.prod[a.id]||{})}));
+  if(REMOTE.ok)Object.keys(REMOTE.ids).forEach(function(k){var r=REMOTE.ids[k];if(baseIds[r.id])return;out.push(Object.assign({id:r.id,cat:r.cat,line:r.line||"",ar:r.name_ar,en:r.name_en||r.name_ar,size:r.size||"",img:r.img||"",skin:["all"],desc:"",desc_en:"",available:true,remote:true},S.prod[r.id]||{}))});
   out.forEach(function(p){p.available=p.available!==false;p.skin=p.skin&&p.skin.length?p.skin:["all"];p.imgUrl=ref(p.img);p.hay=norm(p.ar+" "+p.en+" "+p.desc+" "+(p.desc_en||"")+" "+(catName[p.cat]||""))});
   return out}
 var ALL=[],LIST=[],byId={};
 function rebuild(){names();ALL=prods();byId={};ALL.forEach(function(p){byId[p.id]=p});
-  LIST=ALL.filter(function(p){if(editing)return true;if(p.hidden)return false;return p.available||!cfg().hideUnavailable})}
+  LIST=ALL.filter(function(p){if(editing)return true;if(p.hidden)return false;if(p.remoteOff)return false;return p.available||!cfg().hideUnavailable})}
 function setProd(id,patch){var base=BASE.some(function(b){return b.id===id});
   if(!base){var a=S.added.filter(function(x){return x.id===id})[0];if(a)Object.assign(a,patch)}else{S.prod[id]=Object.assign(S.prod[id]||{},patch)}mark()}
 function wa(t,o){var c=cfg(),n=String((o&&c.orderWa)||c.whatsapp).replace(/\D/g,"");return"https://wa.me/"+n+(t?"?text="+encodeURIComponent(t):"")}
@@ -1507,6 +1522,20 @@ async function toolZip(){if(!toolRes.length)return;var JSZip=await zipLib(),z=ne
 document.addEventListener("click",function(e){var t=e.target.closest('[data-act="toolone"]');if(t){var r=toolRes[+t.getAttribute("data-i")];if(r)saveBlob(r.name,r.blob)}});
 
 /* ---------- الإقلاع ---------- */
+/* ---------- دخول الموزعين داخل الموقع نفسه (بدون مغادرة الصفحة) ---------- */
+var PV={open:false,src:""};
+function pvOpen(src){var ov=document.getElementById("pvOv");
+  if(!ov){ov=document.createElement("div");ov.id="pvOv";ov.hidden=true;ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");
+    ov.innerHTML='<div class="pv-bar"><b>ISANA<sup>®</sup></b><button class="pv-x" type="button">'+T("العودة إلى الموقع","Back to site")+'</button></div><iframe title="ISANA" allow="clipboard-write"></iframe>';
+    document.body.appendChild(ov);ov.querySelector(".pv-x").addEventListener("click",function(){pvClose(true)})}
+  var f=ov.querySelector("iframe");if(PV.src!==src){f.src=src;PV.src=src}
+  ov.hidden=false;PV.open=true;document.documentElement.style.overflow="hidden";
+  try{history.pushState({pv:1},"")}catch(e){}}
+function pvClose(back){var ov=document.getElementById("pvOv");if(!ov||!PV.open)return;ov.hidden=true;PV.open=false;document.documentElement.style.overflow="";
+  if(back&&history.state&&history.state.pv){try{history.back()}catch(e){}}}
+window.addEventListener("popstate",function(){if(PV.open)pvClose(false)});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&PV.open)pvClose(true)});
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-open]");if(!a||editing)return;if(e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;e.preventDefault();pvOpen(a.getAttribute("data-open"))});
 (function init(){
   var sel=".hero .eyebrow,.hero h1 .latin,.hero h1 .ar,.hero p.lead,.facts span,.head .eyebrow,.head h2,.head p,.story .quote,.story p,.pillar b,.pillar span,.b2b .eyebrow,.b2b h2,.b2b > div > p,.b2b li,footer > div:first-child > div > span:first-child";
   $$(sel).filter(function(el){return!el.closest("#reviews")}).forEach(function(el,i){el.setAttribute("data-edit","t"+i);el.setAttribute("data-orig",el.textContent)});
@@ -1514,6 +1543,8 @@ document.addEventListener("click",function(e){var t=e.target.closest('[data-act=
   $$(".nav a,.hero .cta a,#waTop,#fb,#ig,#wa2,#waForm,.facts b").forEach(function(el,i){if(el.matches("input,textarea"))return;if(el.id==="nProd"||el.id==="nCat")return;el.setAttribute("data-edit","u"+i);el.setAttribute("data-orig",el.textContent)});
   $("#form").addEventListener("input",function(){formLink()});
   rebuild();refresh();runSplash();
+  (function(){try{fetch(REMOTE.url+"/rest/v1/public_products?select=id,cat,line,name_ar,name_en,size,img,sort&order=sort.asc,id.asc&limit=2000",{headers:{apikey:REMOTE.key}}).then(function(r){return r.ok?r.json():Promise.reject()}).then(function(rows){
+    if(!Array.isArray(rows)||rows.length<20)return;REMOTE.ids={};rows.forEach(function(r){REMOTE.ids[r.id]=r});REMOTE.ok=true;refresh()}).catch(function(){})}catch(e){}})();
   buildEditor();$("#ed").hidden=true;
   Promise.all([use("user")]).then(async function(r){var u=r[0];if(!u){if(!(window.claude&&window.claude.use)&&(ghTok()||/admin/.test(location.hash))){ghMode=true;canEdit=true}else return}else{try{canEdit=await u.canEdit()}catch(e){}}
     if(canEdit){$("#ed").hidden=false;
