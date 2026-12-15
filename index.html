@@ -1528,7 +1528,7 @@ function pvOpen(src){var ov=document.getElementById("pvOv");
   if(!ov){ov=document.createElement("div");ov.id="pvOv";ov.hidden=true;ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");
     ov.innerHTML='<div class="pv-bar"><b>ISANA<sup>®</sup></b><button class="pv-x" type="button">'+T("العودة إلى الموقع","Back to site")+'</button></div><iframe title="ISANA" allow="clipboard-write"></iframe>';
     document.body.appendChild(ov);ov.querySelector(".pv-x").addEventListener("click",function(){pvClose(true)})}
-  var f=ov.querySelector("iframe");if(PV.src!==src){f.src=src;PV.src=src}
+  var f=ov.querySelector("iframe");if(PV.src!==src){f.src=src+(src.indexOf("?")<0?"?":"&")+"v="+Math.floor(Date.now()/60000);PV.src=src}
   ov.hidden=false;PV.open=true;document.documentElement.style.overflow="hidden";
   try{history.pushState({pv:1},"")}catch(e){}}
 function pvClose(back){var ov=document.getElementById("pvOv");if(!ov||!PV.open)return;ov.hidden=true;PV.open=false;document.documentElement.style.overflow="";
