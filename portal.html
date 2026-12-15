@@ -9,6 +9,9 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="isana.css">
 <style>
+.pw button{inset-inline-end:auto;left:auto;right:.3rem;width:2.6rem;display:grid;place-items:center;padding:0;font-size:0;color:var(--muted)}
+.pw button svg.off{display:none}
+.pw input{padding-right:3rem;padding-left:1rem}
 .line{grid-template-columns:84px 1fr auto}
 .line .th{display:block;box-sizing:border-box;width:84px;height:108px;border-radius:12px;background:#fff;border:1px solid var(--line);padding:4px;cursor:zoom-in;overflow:hidden}
 .line .th img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
@@ -36,7 +39,7 @@
       <input id="lCode" class="ltr" name="pharmacy-code" value="" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="PH-001">
     </label>
     <label class="field">كلمة السر
-      <span class="pw"><input id="lPass" class="ltr" type="password" autocomplete="current-password" required><button type="button" id="lShow">إظهار</button></span>
+      <span class="pw"><input id="lPass" class="ltr" type="password" autocomplete="current-password" required><button type="button" id="lShow" aria-label="إظهار كلمة السر" aria-pressed="false"><svg class="ie" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="ix off" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a17.7 17.7 0 0 1-3.2 4.1"/><path d="M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></span>
     </label>
     <div class="notice bad" id="lErr" hidden role="alert"></div>
     <button class="btn btn-primary" id="lBtn" type="submit">دخول</button>
@@ -135,7 +138,7 @@
   const byId = id => S.prods.find(p => p.id === id);
 
   // ---------- الدخول ----------
-  $('lShow').onclick = () => { const i = $('lPass'); const h = i.type === 'password'; i.type = h ? 'text' : 'password'; $('lShow').textContent = h ? 'إخفاء' : 'إظهار'; };
+  $('lShow').onclick = () => { const i = $('lPass'); const h = i.type === 'password'; i.type = h ? 'text' : 'password'; const b = $('lShow'); b.querySelector('.ie').classList.toggle('off', h); b.querySelector('.ix').classList.toggle('off', !h); b.setAttribute('aria-pressed', h); b.setAttribute('aria-label', h ? 'إخفاء كلمة السر' : 'إظهار كلمة السر'); i.focus(); };
   $('fLogin').onsubmit = async e => {
     e.preventDefault(); const err = $('lErr'); err.hidden = true; $('lBtn').disabled = true; $('lBtn').textContent = 'جارٍ الدخول…';
     const code = (($('lPh').value || '') || $('lCode').value).trim().toLowerCase().replace(/\s+/g, '');
