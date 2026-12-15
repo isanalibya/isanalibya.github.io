@@ -75,7 +75,7 @@
       <label class="field">المدينة<input id="aCity"></label>
       <label class="field">الهاتف<input id="aPhone" class="ltr" inputmode="tel"></label>
       <label class="field">العنوان<input id="aAddr"></label>
-      <label class="field">كلمة السر (اتركها فارغة ليولّدها النظام)<input id="aPass" class="ltr" minlength="8" autocomplete="off"></label>
+      <label class="field" id="aPassWrap">كلمة السر (اتركها فارغة ليولّدها النظام)<input id="aPass" class="ltr" minlength="8" autocomplete="off"></label>
       <div class="notice bad" id="aErr" hidden role="alert"></div>
       <button class="btn btn-primary" id="aBtn" type="submit">إنشاء الحساب</button>
     </form>
@@ -202,12 +202,14 @@
         <span class="ltr muted" style="text-align:start">${esc(p.code)}</span>
         <span class="muted">${esc([p.city, p.phone].filter(Boolean).join(' · '))}</span>
         <span class="muted" style="font-size:.85rem">${cnt[p.code] || 0} طلب · ${money(tot[p.code] || 0)} ${CFG.CURRENCY}</span>
-        <div class="acts" style="margin-top:.4rem"><button class="btn btn-ghost btn-sm" data-a="reset">كلمة سر جديدة</button><button class="btn btn-ghost btn-sm" data-a="toggle">${p.active ? 'إيقاف' : 'تفعيل'}</button></div></div>`).join('') : '<div class="empty" style="grid-column:1/-1">لا توجد صيدليات. أضف أول صيدلية.</div>';
+        <div class="acts" style="margin-top:.4rem"><button class="btn btn-ghost btn-sm" data-a="reset">كلمة سر جديدة</button><button class="btn btn-ghost btn-sm" data-a="toggle">${p.active ? 'إيقاف' : 'تفعيل'}</button><button class="btn btn-ghost btn-sm" data-a="edit">تعديل</button><button class="btn btn-ghost btn-sm" data-a="del" style="color:#b3261e">حذف</button></div></div>`).join('') : '<div class="empty" style="grid-column:1/-1">لا توجد صيدليات. أضف أول صيدلية.</div>';
   }
   function nextCode() { let m = 0; S.pharms.forEach(p => { const x = /^PH-(\d+)$/i.exec(p.code); if (x) m = Math.max(m, +x[1]); }); return 'PH-' + String(m + 1).padStart(3, '0'); }
   function openModal(mode, ph) {
     S.modal = { mode, ph }; $('aErr').hidden = true; $('credBox').hidden = true; $('fAdd').hidden = false;
+    $('aPassWrap').hidden = mode === 'edit'; $('aCode').readOnly = mode === 'edit'; $('aBtn').textContent = mode === 'edit' ? 'حفظ التعديلات' : 'إنشاء الحساب';
     if (mode === 'create') { $('vTitle').textContent = 'صيدلية جديدة'; ['aName', 'aCity', 'aPhone', 'aAddr', 'aPass'].forEach(i => $(i).value = ''); $('aCode').value = nextCode(); }
+    if (mode === 'edit') { $('vTitle').textContent = 'تعديل ' + ph.name; $('aCode').value = ph.code; $('aName').value = ph.name || ''; $('aCity').value = ph.city || ''; $('aPhone').value = ph.phone || ''; $('aAddr').value = ph.address || ''; }
     show('veil', true); document.body.style.overflow = 'hidden';
   }
   const closeModal = () => { show('veil', false); document.body.style.overflow = ''; };
@@ -218,7 +220,7 @@
     if (error) { let code = 'server'; try { const j = await error.context.json(); code = j.error || code; } catch (e) {} return { err: code }; }
     return data && data.ok ? { data } : { err: (data && data.error) || 'server' };
   }
-  const errMap = { code_exists: 'هذا الرمز مستخدم. اختر رمزاً آخر.', bad_code: 'الرمز: حروف إنجليزية وأرقام وشرطة فقط (2–20).', bad_name: 'أدخل اسم الصيدلية.', weak_password: 'كلمة السر 8 أحرف على الأقل.', forbidden: 'ليست لديك صلاحية.', unauthorized: 'انتهت الجلسة. سجّل الدخول مجدداً.' };
+  const errMap = { code_exists: 'هذا الرمز مستخدم. اختر رمزاً آخر.', bad_code: 'الرمز: حروف إنجليزية وأرقام وشرطة فقط (2–20).', bad_name: 'أدخل اسم الصيدلية.', weak_password: 'كلمة السر 8 أحرف على الأقل.', forbidden: 'ليست لديك صلاحية.', unauthorized: 'انتهت الجلسة. سجّل الدخول مجدداً.', admin_check_failed: 'تعذّر التحقق من صلاحيتك على الخادم.', delete_failed: 'فشل الحذف.', not_found: 'الصيدلية غير موجودة.' };
   function showCred(ph, code, pass) {
     const url = location.href.replace(/admin\.html.*$/, 'portal.html');
     const msg = `مرحباً ${ph.name}\nحسابكم في بوابة إيسانا للصيدليات جاهز.\nالرابط: ${url}\nالرمز: ${code}\nكلمة السر: ${pass}\nنرجو الاحتفاظ بها وعدم مشاركتها.`;
@@ -227,7 +229,16 @@
     const w = waNum(ph.phone); $('cWa').hidden = !w; $('cWa').href = 'https://wa.me/' + w + '?text=' + encodeURIComponent(msg);
   }
   $('fAdd').onsubmit = async e => {
-    e.preventDefault(); $('aErr').hidden = true; $('aBtn').disabled = true;
+    e.preventDefault(); $('aErr').hidden = true;
+    if (S.modal && S.modal.mode === 'edit') {
+      const name = $('aName').value.trim(); if (!name) { $('aErr').textContent = errMap.bad_name; $('aErr').hidden = false; return; }
+      $('aBtn').disabled = true;
+      const { error } = await sb.from('pharmacies').update({ name, city: $('aCity').value.trim() || null, phone: $('aPhone').value.trim() || null, address: $('aAddr').value.trim() || null }).eq('id', S.modal.ph.id);
+      $('aBtn').disabled = false;
+      if (error) { $('aErr').textContent = 'تعذّر الحفظ.'; $('aErr').hidden = false; return; }
+      closeModal(); toast('تم حفظ التعديلات'); loadPharms(); return;
+    }
+    $('aBtn').disabled = true;
     const r = await callAdmin({ action: 'create', code: $('aCode').value.trim(), name: $('aName').value.trim(), city: $('aCity').value.trim(), phone: $('aPhone').value.trim(), address: $('aAddr').value.trim(), password: $('aPass').value || undefined });
     $('aBtn').disabled = false;
     if (r.err) { $('aErr').textContent = errMap[r.err] || 'تعذّر إنشاء الحساب (' + r.err + ')'; $('aErr').hidden = false; return; }
@@ -240,6 +251,14 @@
       if (p.active && !confirm('إيقاف ' + p.name + '؟ لن تستطيع الدخول أو الطلب.')) return;
       const { error } = await sb.from('pharmacies').update({ active: !p.active }).eq('id', p.id);
       if (error) return toast('تعذّر التحديث'); toast('تم'); loadPharms();
+    }
+    if (a === 'edit') return openModal('edit', p);
+    if (a === 'del') {
+      if (!confirm('حذف ' + p.name + ' نهائياً؟ سيُحذف حسابها وكلمة سرها ولا يمكن التراجع.')) return;
+      const r = await callAdmin({ action: 'delete', pharmacy_id: p.id });
+      if (r.err === 'has_orders') return alert('لا يمكن حذف ' + p.name + ' لأن لها طلبات سابقة، وحذفها يضيّع سجل الطلبات.\nاستخدم «إيقاف» بدلاً من ذلك: تتوقف عن الدخول والطلب وتبقى سجلاتها.');
+      if (r.err) return toast('تعذّر الحذف: ' + (errMap[r.err] || r.err));
+      toast('تم الحذف'); loadPharms(); return;
     }
     if (a === 'reset') {
       if (!confirm('إنشاء كلمة سر جديدة لـ ' + p.name + '؟ ستتوقف القديمة.')) return;
