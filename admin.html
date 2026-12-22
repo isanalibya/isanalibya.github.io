@@ -153,18 +153,31 @@
   function tab(w) {
     [['tOrders', 'pOrders', 'orders'], ['tPharm', 'pPharm', 'pharm'], ['tProd', 'pProd', 'prod']].forEach(([t, p, k]) => { $(t).setAttribute('aria-selected', k === w); show(p, k === w); });
   }
-  $('tOrders').onclick = () => { tab('orders'); loadOrders(); }; $('tPharm').onclick = () => tab('pharm'); $('tProd').onclick = () => tab('prod');
+  $('tOrders').onclick = () => { tab('orders'); loadOrders(); }; $('tPharm').onclick = () => { tab('pharm'); loadPharms(); }; $('tProd').onclick = () => tab('prod');
 
   // ---------- الطلبات ----------
-  async function loadOrders() {
-    const { data, error } = await sb.from('orders').select('id,number,status,note,total,created_at,delivered_at,pharmacies(code,name,city,phone),order_items(product_id,name_ar,name_en,size,img,qty,unit_price,line_total)').order('created_at', { ascending: false }).limit(300);
+  const PAGE = 100;
+  const COLS = 'id,number,status,note,total,created_at,delivered_at,order_items(product_id,name_ar,name_en,size,img,qty,unit_price,line_total)';
+  let olSeq = 0;
+  // تحميل صفحة من الطلبات؛ الفلترة والبحث على الخادم حتى تصل لأي طلب قديم
+  async function loadOrders(more) {
+    const seq = ++olSeq, from = more === true ? S.orders.length : 0;
+    const q = $('oq').value.trim().replace(/[,()*%\\"]/g, ' ').trim(), st = $('ost').value;
+    const num = /^#?(\d{1,9})$/.exec(q), byName = q && !num;
+    let r = sb.from('orders').select(COLS + ',pharmacies' + (byName ? '!inner' : '') + '(code,name,city,phone)');
+    if (st) r = r.eq('status', st);
+    if (num) r = r.eq('number', +num[1]);
+    if (byName) r = r.or('name.ilike.*' + q + '*,code.ilike.*' + q + '*', { referencedTable: 'pharmacies' });
+    const { data, error } = await r.order('created_at', { ascending: false }).order('id').range(from, from + PAGE - 1);
+    if (seq !== olSeq) return;
     if (error) { $('olist').innerHTML = '<div class="empty">تعذّر تحميل الطلبات.</div>'; return; }
-    S.orders = data; renderOrders();
+    S.orders = from ? S.orders.concat(data) : data; S.more = data.length === PAGE;
+    renderOrders();
+    const c = await sb.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'new');
+    if (!c.error) { $('newCnt').hidden = !c.count; $('newCnt').textContent = c.count; }
   }
   function renderOrders() {
-    const nNew = S.orders.filter(o => o.status === 'new').length; $('newCnt').hidden = !nNew; $('newCnt').textContent = nNew;
-    const q = $('oq').value.trim().toLowerCase(), st = $('ost').value;
-    const l = S.orders.filter(o => (!st || o.status === st) && (!q || ('#' + o.number + ' ' + (o.pharmacies?.name || '') + ' ' + (o.pharmacies?.code || '')).toLowerCase().includes(q)));
+    const l = S.orders;
     $('olist').innerHTML = l.length ? l.map(o => {
       const d = new Date(o.created_at), n = o.order_items.reduce((a, b) => a + b.qty, 0);
       return `<div class="ocard" data-id="${o.id}">
@@ -178,10 +191,11 @@
             <button class="btn btn-ghost btn-sm" data-a="pdf">PDF</button>
             ${o.pharmacies?.phone ? `<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/${waNum(o.pharmacies.phone)}">واتساب الصيدلية</a>` : ''}
           </div></div></div>`;
-    }).join('') : '<div class="empty">لا توجد طلبات.</div>';
+    }).join('') + (S.more ? '<button class="btn btn-ghost" data-more="1" style="width:100%">عرض طلبات أقدم</button>' : '') : '<div class="empty">لا توجد طلبات.</div>';
   }
-  $('oq').oninput = renderOrders; $('ost').onchange = renderOrders;
+  let oqT; $('oq').oninput = () => { clearTimeout(oqT); oqT = setTimeout(() => loadOrders(), 300); }; $('ost').onchange = () => loadOrders();
   $('olist').addEventListener('click', async e => {
+    const mb = e.target.closest('[data-more]'); if (mb) { mb.disabled = true; await loadOrders(true); return; }
     const card = e.target.closest('.ocard'); if (!card) return;
     const o = S.orders.find(x => x.id === card.dataset.id); if (!o) return;
     if (e.target.closest('.ohead')) { const b = card.querySelector('.obody'); b.hidden = !b.hidden; return; }
@@ -205,10 +219,20 @@
   async function loadPharms() {
     const { data, error } = await sb.from('pharmacies').select('*').order('created_at', { ascending: false });
     if (error) { $('phCards').innerHTML = '<div class="empty">تعذّر التحميل.</div>'; return; }
-    S.pharms = data; renderPharms();
+    S.pharms = data; await loadStats(); renderPharms();
+  }
+  async function loadStats() {
+    const all = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb.from('orders').select('status,total,pharmacies(code)').order('created_at').order('id').range(from, from + 999);
+      if (error) { toast('تعذّر تحميل إحصائيات الطلبات'); return; }
+      all.push(...data);
+      if (data.length < 1000) break;
+    }
+    S.stats = all;
   }
   function renderPharms() {
-    const cnt = {}, tot = {}; S.orders.forEach(o => { const c = o.pharmacies?.code; cnt[c] = (cnt[c] || 0) + 1; if (o.status !== 'cancelled') tot[c] = (tot[c] || 0) + Number(o.total); });
+    const cnt = {}, tot = {}; (S.stats || []).forEach(o => { const c = o.pharmacies?.code; cnt[c] = (cnt[c] || 0) + 1; if (o.status !== 'cancelled') tot[c] = (tot[c] || 0) + Number(o.total); });
     $('phCards').innerHTML = S.pharms.length ? S.pharms.map(p => `
       <div class="mini" data-id="${p.id}"><h3>${esc(p.name)} ${p.active ? '' : '<span class="badge cancelled">موقوفة</span>'}</h3>
         <span class="ltr muted" style="text-align:start">${esc(p.code)}</span>

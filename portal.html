@@ -288,10 +288,28 @@
     const items = Object.entries(S.cart).filter(([id, q]) => byId(+id) && q > 0).map(([id, q]) => ({ product_id: +id, qty: q, price: byId(+id).price }));
     if (!items.length) return;
     btn.disabled = true; btn.textContent = 'جارٍ الإرسال…';
-    const { data, error } = await sb.rpc('place_order', { items, note: $('shNote').value.trim() || null });
+    const note = $('shNote').value.trim() || null, sig = orderSig(items, note);
+    const stop = msg => { btn.textContent = 'تأكيد وإرسال الطلب'; const t = $('shErr'); t.textContent = msg; t.hidden = false; btn.disabled = false; };
+    const offline = 'تعذّر إرسال الطلب. تحقق من الاتصال وحاول مجدداً.';
+    // منع تكرار الطلب: إن فشلت محاولة سابقة، نتأكد أولاً أنها لم تُحفظ على الخادم
+    const pend = readPending();
+    if (pend) {
+      const old = await findSaved(pend.prev, pend.sig);
+      if (old === undefined) return stop(offline);
+      store.set(pkey(), '');
+      if (old && pend.sig === sig) return orderDone(old);
+      if (old) { S.orders = null; return stop('طلبك السابق #' + old.number + ' وصل بالفعل. راجع «طلباتي»، ثم اضغط مرة أخرى إن أردت إرسال هذا الطلب أيضاً.'); }
+    }
+    const last = await sb.from('orders').select('id').order('created_at', { ascending: false }).limit(1);
+    if (last.error) return stop(offline);
+    const prev = (last.data && last.data[0] && last.data[0].id) || null;
+    store.set(pkey(), JSON.stringify({ prev, sig }));
+    let { data, error } = await sb.rpc('place_order', { items, note });
     btn.textContent = 'تأكيد وإرسال الطلب';
     if (error) {
       const k = errText(error);
+      if (k === 'other') { const saved = await findSaved(prev, sig); if (saved) return orderDone(saved); }
+      else store.set(pkey(), '');
       if (k === 'price_changed' || k === 'bad_items') {
         const before = Object.fromEntries(S.prods.map(p => [p.id, p.price]));
         await loadCatalog(); renderAll();
@@ -301,11 +319,32 @@
       }
       const t = $('shErr'); t.textContent = k === 'not_allowed' ? 'هذا الحساب غير مصرّح له بالطلب. تواصل مع إيسانا.' : 'تعذّر إرسال الطلب. تحقق من الاتصال وحاول مجدداً.'; t.hidden = false; btn.disabled = false; return;
     }
-    // الطلب محفوظ على الخادم. الآن PDF + البريد
-    S.cart = {}; saveCart(); S.orders = null; closeSheet(); renderAll(); $('shNote').value = '';
-    await finishOrder(data);
-    btn.disabled = false;
+    return orderDone(data);
   };
+
+  // الطلب محفوظ على الخادم. الآن PDF + البريد
+  async function orderDone(order) {
+    const btn = $('shSend'); btn.textContent = 'تأكيد وإرسال الطلب';
+    store.set(pkey(), '');
+    S.cart = {}; saveCart(); S.orders = null; closeSheet(); renderAll(); $('shNote').value = '';
+    await finishOrder(order);
+    btn.disabled = false;
+  }
+  const pkey = () => ckey() + ':pending';
+  const readPending = () => { try { return JSON.parse(store.get(pkey()) || 'null'); } catch (e) { return null; } };
+  const orderSig = (items, note) => items.map(i => i.product_id + ':' + i.qty).sort().join(',') + '|' + (note || '');
+  // يرجع الطلب المحفوظ، أو null إن لم يُحفظ، أو undefined إن تعذّر التحقق
+  async function findSaved(prev, sig) {
+    try {
+      const { data, error } = await sb.from('orders').select('id,number,status,note,total,created_at,order_items(product_id,name_ar,name_en,size,img,qty,unit_price,line_total)').order('created_at', { ascending: false }).limit(5);
+      if (error) return undefined;
+      for (const o of data || []) {
+        if (o.id === prev) break;
+        if (orderSig(o.order_items || [], o.note) === sig) return { ...o, items: o.order_items };
+      }
+      return null;
+    } catch (e) { return undefined; }
+  }
 
   async function pdfFor(order) { return IsanaPdf.buildOrderPdf(order, S.ph, { currency: CFG.CURRENCY, imgBase: CFG.IMG_BASE }); }
   async function mailOrder(order, blob) {
