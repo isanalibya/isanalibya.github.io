@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex,nofollow">
 <title>بوابة الصيدليات | ISANA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -308,8 +310,9 @@
   async function pdfFor(order) { return IsanaPdf.buildOrderPdf(order, S.ph, { currency: CFG.CURRENCY, imgBase: CFG.IMG_BASE }); }
   async function mailOrder(order, blob) {
     const pdf = await IsanaPdf.blobToBase64(blob);
+    let token = ''; try { const { data: { session } } = await sb.auth.getSession(); token = (session && session.access_token) || ''; } catch (e) {}
     const payload = {
-      kind: 'portal', pharmacy: { code: S.ph.code, name: S.ph.name, city: S.ph.city || '', phone: S.ph.phone || '' },
+      kind: 'portal', token, pharmacy: { code: S.ph.code, name: S.ph.name, city: S.ph.city || '', phone: S.ph.phone || '' },
       order: { number: order.number, created_at: order.created_at, total: order.total, currency: CFG.CURRENCY, note: order.note || '',
         lines: order.items.map(i => ({ name: i.name_ar, size: i.size || '', qty: i.qty, unit_price: i.unit_price, line_total: i.line_total })) },
       pdf
